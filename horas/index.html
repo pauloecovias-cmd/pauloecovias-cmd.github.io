@@ -1,0 +1,686 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="/favicon.png">
+<title>Horas Motoristas Vix</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: uma coluna de cartão de ponto — marcar, ver o dia, ver os totais, ajustar valores */
+:root{
+  --bg:#F3F5F4;--card:#FFFFFF;--fg:#14201B;--muted:#5D6B65;--line:#D9E0DC;
+  --accent:#0E8A5F;--accent-fg:#FFFFFF;--warn:#C26A00;--danger:#B42318;--soft:#E3F2EC;
+  --display:"Barlow Condensed","Arial Narrow",sans-serif;--body:Inter,system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0F1613;--card:#18221E;--fg:#E7EEEA;--muted:#9AAAA2;--line:#2A3732;--accent:#34C08A;--accent-fg:#06110C;--warn:#F0A44B;--danger:#F97066;--soft:#1D3229;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0F1613;--card:#18221E;--fg:#E7EEEA;--muted:#9AAAA2;--line:#2A3732;--accent:#34C08A;--accent-fg:#06110C;--warn:#F0A44B;--danger:#F97066;--soft:#1D3229;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.45}
+.wrap{max-width:560px;margin:0 auto;padding-block:18px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:16px}
+h1{font-family:var(--display);font-size:34px;letter-spacing:.5px;margin:0;line-height:1}
+h2{font-family:var(--display);font-size:22px;margin:0 0 10px;letter-spacing:.3px;text-wrap:balance}
+.sub{color:var(--muted);margin:4px 0 0;font-size:13px}
+section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+label{display:grid;gap:4px;font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+input,select{font:500 16px var(--body);color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;width:100%;box-sizing:border-box;min-width:0}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.punch{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.punch .p{display:grid;gap:6px}
+button{font:600 15px var(--body);border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--fg);padding:10px 12px;cursor:pointer}
+button.main{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+button.now{font-size:13px;padding:7px}
+button.del{color:var(--danger);font-size:13px;padding:6px 10px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.types{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.types button[aria-pressed="true"]{background:var(--soft);border-color:var(--accent);color:var(--accent)}
+.result{margin-top:14px;border-top:1px dashed var(--line);padding-top:12px;display:grid;gap:6px}
+.line{display:flex;justify-content:space-between;gap:12px;font-variant-numeric:tabular-nums}
+.line span:last-child{font-family:var(--mono)}
+.big{font-family:var(--display);font-size:30px;color:var(--accent)}
+.totals{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tot{background:var(--soft);border-radius:10px;padding:10px;display:grid;gap:2px}
+.tot b{font-family:var(--display);font-size:22px;font-variant-numeric:tabular-nums}
+.tot small{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.5px}
+.tot em{font-style:normal;font-size:12px;color:var(--muted);font-family:var(--mono)}
+.days{display:grid;gap:8px}
+.day{border:1px solid var(--line);border-radius:10px;padding:10px;display:grid;gap:4px;font-size:14px}
+.chip{font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--soft);color:var(--accent)}
+.chip.ft{background:var(--warn);color:var(--card)}
+.note{font-size:12px;color:var(--muted)}
+.msg{font-size:13px;color:var(--accent);min-height:18px}
+.ex{font-size:12px;color:var(--warn);font-weight:600}
+details summary{cursor:pointer;font-family:var(--display);font-size:22px}
+textarea{width:100%;box-sizing:border-box;min-height:80px;font:12px var(--mono);background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:10px;padding:8px}
+.how{background:var(--soft);border:1px solid var(--accent);border-radius:14px;padding:14px 16px}
+.how ol{margin:6px 0 0;padding-left:22px;display:grid;gap:6px;font-size:15px}
+.how b{color:var(--accent)}
+.step{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--accent);color:var(--accent-fg);font:700 17px var(--display);margin-right:8px;vertical-align:2px}
+.seq{display:grid;gap:8px}
+.seq .p{display:grid;grid-template-columns:28px 1fr auto;gap:10px;align-items:end;border:1px solid var(--line);border-radius:12px;padding:10px}
+.seq .n{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--soft);color:var(--accent);font:700 16px var(--display);align-self:center}
+.seq .now{height:44px;white-space:nowrap}
+.warn{margin:10px 0 0;padding:10px 12px;border-radius:10px;background:#FFF4E5;color:#8A4B00;font-size:14px;font-weight:600}
+.tip{font-size:13px;color:var(--muted);margin:-4px 0 12px}
+.share{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.share button{font-size:15px;padding:12px 8px}
+.share .wa{background:#25D366;border-color:#25D366;color:#fff}
+.share .full{grid-column:1/-1}
+.share .wu{background:#07C160;border-color:#07C160;color:#fff}
+.share .xl{background:#1D6F42;border-color:#1D6F42;color:#fff}
+button.main{font-size:17px;padding:14px;width:100%}
+.salario{background:var(--accent);color:var(--accent-fg);border-radius:18px;padding:18px 18px 16px;display:grid;gap:4px;text-align:center}
+.salario small{font-size:14px;font-weight:600;opacity:.9;text-transform:uppercase;letter-spacing:.6px}
+.salario .valor{font-family:var(--display);font-size:56px;line-height:1;letter-spacing:.5px;font-variant-numeric:tabular-nums}
+.salario .tk{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;font-size:17px;font-weight:600;margin-top:6px}
+.salario .tk b{font-family:var(--display);font-size:26px}
+.salario .soma{font-size:15px;opacity:.95;margin-top:2px}
+.salario a{color:inherit;font-size:13px;opacity:.9}
+.fimmes{margin-top:14px;border:2px solid var(--accent);border-radius:14px;padding:14px;display:grid;gap:6px}
+.fimmes h3{font-family:var(--display);font-size:20px;margin:0 0 4px}
+.fimmes .neg span:last-child{color:var(--danger)}
+.fimmes .sum{border-top:1px solid var(--line);padding-top:6px;font-weight:600}
+.fimmes .liq{background:var(--soft);border-radius:10px;padding:10px;align-items:baseline}
+.fimmes .tk{background:var(--soft);border-radius:10px;padding:10px;align-items:baseline}
+@media (max-width:380px){.totals{grid-template-columns:1fr}}
+/* 24/11: letra grande do celular (Samsung) cortava "Seus valores" e a página escorregava para o lado.
+   As colunas podem encolher, as palavras longas quebram e nada passa da largura da tela. */
+html,body{overflow-x:hidden}
+.wrap>*{min-width:0}
+.grid2,.punch,.types,.share{grid-template-columns:repeat(2,minmax(0,1fr))}
+.totals{grid-template-columns:repeat(3,minmax(0,1fr))}
+label,.tot,.day{overflow-wrap:anywhere;min-width:0}
+.result>*,.fimmes>*{min-width:0}
+.result>* span:last-child,.fimmes>* span:last-child{white-space:nowrap}
+.salario .valor{font-size:clamp(34px,13vw,56px);overflow-wrap:anywhere}
+@media (max-width:420px){.grid2{grid-template-columns:1fr}}
+@media (max-width:380px){.totals{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font-size:14px}[hidden]{display:none!important}</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <h1>Horas Motoristas Vix</h1>
+    <p class="sub">Marque o ponto e veja na hora quanto vai receber no dia, na semana e no mês.</p>
+  </header>
+
+  <!-- 20/11: o valor que a pessoa vai receber, BEM GRANDE, antes de tudo -->
+  <section class="salario" id="salario-topo" aria-live="polite"></section>
+
+  <section class="how" aria-labelledby="t-como">
+    <h2 id="t-como" style="margin:0">Como usar (3 passos)</h2>
+    <ol>
+      <li><b>Uma vez só:</b> lá embaixo, em <b>Seus valores</b>, coloque o seu salário. O resto já vem pronto.</li>
+      <li><b>Todo dia:</b> escolha <b>Dia normal</b> ou <b>FT</b> e toque em <b>Marcar agora</b> quando chegar, sair e voltar do almoço e terminar.</li>
+      <li><b>No fim do dia:</b> toque em <b>Salvar o dia</b>. Para mandar para alguém, use <b>Enviar</b>.</li>
+    </ol>
+  </section>
+
+  <section aria-labelledby="t-ponto">
+    <h2 id="t-ponto"><span class="step">1</span>Ponto do dia</h2>
+    <p class="tip">Errou um horário? Toque no campo e corrija. Dá para escolher outra data para lançar um dia que passou.</p>
+    <div class="types" role="group" aria-label="Tipo de dia">
+      <button id="tipo-normal" type="button" aria-pressed="true">Dia normal</button>
+      <button id="tipo-ft" type="button" aria-pressed="false">FT (folga trabalhada)</button>
+    </div>
+    <label style="margin-bottom:10px">Data<input id="data" type="date"></label>
+    <!-- 20/11: um horário embaixo do outro, na ordem do dia (lado a lado confundia: o término ia parar no almoço) -->
+    <div class="seq">
+      <div class="p"><span class="n">1</span><label>Chegada (início do trabalho)<input id="ini" type="time"></label><button class="now" type="button" data-now="ini">Marcar agora</button></div>
+      <div class="p"><span class="n">2</span><label>🍽️ Saiu para o almoço<input id="alm1" type="time"></label><button class="now" type="button" data-now="alm1">Marcar agora</button></div>
+      <div class="p"><span class="n">3</span><label>🍽️ Voltou do almoço<input id="alm2" type="time"></label><button class="now" type="button" data-now="alm2">Marcar agora</button></div>
+      <div class="p"><span class="n">4</span><label>Saída (fim do trabalho)<input id="fim" type="time"></label><button class="now" type="button" data-now="fim">Marcar agora</button></div>
+    </div>
+    <p class="warn" id="ordem" hidden></p>
+    <div class="result" id="res" aria-live="polite"></div>
+    <div style="margin-top:12px;display:grid;gap:6px"><button class="main" id="salvar" type="button">💾 Salvar o dia</button><span class="msg" id="msg"></span></div>
+    <div class="share">
+      <button class="xl full" type="button" data-pdf="dia">Enviar a planilha do dia</button>
+      <button class="full" type="button" data-xl="dia" data-via="down">Baixar planilha Excel do dia</button>
+    </div>
+  </section>
+
+  <section aria-labelledby="t-tot">
+    <h2 id="t-tot"><span class="step">2</span>Quanto você já fez</h2>
+    <div class="totals">
+      <div class="tot"><small>Hoje</small><b id="t-dia">R$ 0,00</b><em id="h-dia">0h00</em></div>
+      <div class="tot"><small>Semana</small><b id="t-sem">R$ 0,00</b><em id="h-sem">0h00</em></div>
+      <div class="tot"><small>Mês</small><b id="t-mes">R$ 0,00</b><em id="h-mes">0h00</em></div>
+    </div>
+    <p class="note">Semana de segunda a domingo. "Hora extra" mostra só as horas de HE.</p>
+    <!-- 20/11: valor final do mês (salário + tudo que tem direito, descontos e ticket alimentação à parte) -->
+    <div class="fimmes" id="fimmes" aria-live="polite"></div>
+    <div class="share">
+      <button class="xl full" type="button" data-pdf="mes">Enviar a planilha do mês</button>
+      <button class="full" type="button" data-xl="mes" data-via="down">Baixar planilha Excel do mês</button>
+    </div>
+    <p class="note" style="margin:8px 0 0"><b>Enviar:</b> na lista que abrir, toque em <b>WhatsApp</b> ou <b>WuApp</b> e escolha a conversa (ou <b>Eu mesmo</b> para guardar). A planilha vai em PDF, que abre em qualquer celular: o Android não deixa enviar arquivo do Excel direto. <b>Baixar planilha Excel</b> guarda o arquivo do Excel na pasta Downloads; para mandar, use o clipe da conversa.</p>
+    <span class="msg" id="msg3"></span>
+    <div class="days" id="dias" style="margin-top:10px"></div>
+  </section>
+
+  <section aria-labelledby="t-val">
+    <h2 id="t-val"><span class="step">3</span>Seus valores <span style="font-size:15px;color:var(--muted)">(ajuste uma vez)</span></h2>
+    <p class="ex" id="aviso-ex">Valores de exemplo: troque pelos seus.</p>
+    <div class="grid2">
+      <label>Salário base (R$)<input id="salario" type="number" inputmode="decimal" step="0.01" min="0"></label>
+      <label>Divisor de horas/mês<input id="divisor" type="number" inputmode="numeric" min="1"></label>
+      <label>Jornada do dia (horas:minutos)<input id="jornada" type="text" inputmode="numeric" placeholder="8:00" maxlength="5" autocomplete="off"></label>
+      <label>Ticket alimentação fixo por mês (R$)<input id="ticketMes" type="number" inputmode="decimal" step="0.01" min="0"></label>
+      <label>Ticket extra por dia (R$) · deixe 0 se não tem<input id="ticket" type="number" inputmode="decimal" step="0.01" min="0"></label>
+      <label>Hora extra (%)<input id="pHe" type="number" inputmode="decimal" min="0"></label>
+      <label>Periculosidade (%)<input id="pPer" type="number" inputmode="decimal" min="0"></label>
+      <label>Reflexo DSR sobre HE (%)<input id="pDsr" type="number" inputmode="decimal" min="0"></label>
+      <label>Adicional noturno 22h–5h (%)<input id="pNot" type="number" inputmode="decimal" min="0"></label>
+    </div>
+    <label style="margin-top:10px;flex-direction:row;display:flex;gap:8px;align-items:center;text-transform:none;letter-spacing:0;font-size:14px;color:var(--fg)"><input id="ticketNormal" type="checkbox" style="width:auto">Recebo ticket também em dia normal</label>
+    <label style="margin-top:10px;flex-direction:row;display:flex;gap:8px;align-items:center;text-transform:none;letter-spacing:0;font-size:14px;color:var(--fg)"><input id="heComPer" type="checkbox" style="width:auto">Hora extra também com periculosidade</label>
+    <!-- 20/11: o que a empresa já pagou ou desconta, para o valor do fim do mês ficar certo -->
+    <h3 style="font-family:var(--display);font-size:19px;margin:16px 0 4px">Adiantamento e descontos do mês</h3>
+    <p class="tip" style="margin:0 0 8px">Se não tiver, deixe 0. Olhe no seu holerite.</p>
+    <div class="grid2">
+      <label>Adiantamento / vale já recebido (R$)<input id="adiant" type="number" inputmode="decimal" step="0.01" min="0"></label>
+      <label>Desconto vale-transporte (R$)<input id="descVt" type="number" inputmode="decimal" step="0.01" min="0"></label>
+      <label>Outros descontos: plano, sindicato (R$)<input id="descOutros" type="number" inputmode="decimal" step="0.01" min="0"></label>
+      <label>Outros valores a receber: prêmio, bônus (R$)<input id="extraRec" type="number" inputmode="decimal" step="0.01" min="0"></label>
+    </div>
+    <div class="result" id="base"></div>
+  </section>
+
+  <section>
+    <details>
+      <summary>Cópia de segurança (para não perder)</summary>
+      <p class="note">Os dados ficam só neste celular. Toque em <b>Guardar cópia</b> e mande o arquivo para você mesmo (no WuApp, em <b>Eu mesmo</b>, ou no WhatsApp). Se trocar de celular, toque em <b>Recuperar de um arquivo</b> e escolha esse arquivo.</p>
+      <div class="share" style="margin-top:8px">
+        <button class="xl full" type="button" id="guardaCopia">Guardar cópia (arquivo)</button>
+        <label class="full" style="display:block;text-transform:none;letter-spacing:0;font-size:15px;color:var(--fg);font-weight:600;border:1px solid var(--line);border-radius:10px;padding:12px 8px;text-align:center;cursor:pointer;background:var(--card)">Recuperar de um arquivo<input id="arqCopia" type="file" accept=".txt,text/plain,application/json" style="display:none"></label>
+      </div>
+      <details style="margin-top:10px"><summary style="font-family:var(--body);font-size:13px;color:var(--muted)">Recuperar colando o texto (cópia antiga)</summary>
+        <textarea id="backup" aria-label="Cole aqui a cópia" placeholder="Cole aqui o texto da cópia antiga" style="min-height:120px;font:14px/1.5 var(--body);white-space:pre-wrap"></textarea>
+        <button type="button" id="recuperar">Recuperar</button>
+      </details>
+      <span class="msg" id="msg2"></span>
+    </details>
+  </section>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const KEY='horas-motoristas-vix-v1';
+const DEF={cfg:{salario:2364.89,divisor:220,jornada:8,ticketMes:760.84,ticket:0,pHe:50,pPer:30,pDsr:20,pNot:20,adiant:0,descVt:0,descOutros:0,extraRec:0,ticketNormal:false,exemplo:true},dias:[]};
+let st=load();
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.cfg)return s}catch(e){}return JSON.parse(JSON.stringify(DEF))}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}
+const brl=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const hm=m=>{m=Math.round(m);return Math.floor(m/60)+'h'+String(m%60).padStart(2,'0')};
+const toMin=t=>{if(!t)return null;const[a,b]=t.split(':').map(Number);return a*60+b};
+const span=(a,b)=>{if(a==null||b==null)return 0;let d=b-a;if(d<0)d+=1440;return d};
+const hoje=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+
+/* minutos de [a,b) (minutos do dia, pode passar da meia-noite) que caem entre 22h e 5h */
+function noite(a,b){if(a==null||b==null)return 0;if(b<a)b+=1440;let n=0;for(let m=a;m<b;m++){const h=(m%1440)/60;if(h>=22||h<5)n++}return n}
+function base(c){
+  const hora=c.salario/c.divisor, horaPer=hora*(1+c.pPer/100), horaHe=(c.heComPer?horaPer:hora)*(1+c.pHe/100);
+  return {hora,horaPer,horaHe};
+}
+/* Cálculo de um dia. 25/11: motoristas Vix recebem a HE sobre a hora comum (sem os 30%); a caixa "Hora extra também com periculosidade" liga a Súmula 132 do TST se um dia passarem a receber. */
+function calc(d,c){
+  const b=base(c);
+  const trab=Math.max(0,span(toMin(d.ini),toMin(d.fim))-span(toMin(d.alm1),toMin(d.alm2)));
+  const jor=c.jornada*60;
+  let normais,extras;
+  if(d.tipo==='ft'){normais=0;extras=trab}else{normais=Math.min(trab,jor);extras=Math.max(0,trab-jor)}
+  const vNormal=normais/60*b.horaPer, vExtra=extras/60*b.horaHe;
+  const not=Math.max(0,noite(toMin(d.ini),toMin(d.fim))-noite(toMin(d.alm1),toMin(d.alm2))), vNot=not/60*b.horaPer*((c.pNot??20)/100);
+  const vDsr=(vExtra+vNot)*((c.pDsr??20)/100);
+  const ticket=(d.tipo==='ft'||c.ticketNormal)&&trab>0?c.ticket:0;
+  return {trab,normais,extras,not,vNormal,vExtra,vNot,vDsr,ticket,total:vNormal+vExtra+vNot+vDsr+ticket,b};
+}
+
+/* ticket: fixo do mês + extra por dia (se tiver) */
+const tkRot=fm=>fm.tkDias?`Ticket alimentação (fixo + ${fm.dTicket} ${fm.dTicket===1?'dia':'dias'})`:'Ticket alimentação (fixo do mês)';
+const tkNota=(fm,c)=>`fixo ${brl(fm.tkFixo)}`+(fm.tkDias?` + ${fm.dTicket} ${fm.dTicket===1?'dia':'dias'} × ${brl(c.ticket)}`:'');
+/* 💰 valor final do mês. Salário e periculosidade são fixos (o mês inteiro); HE, noturno e DSR vêm dos dias salvos.
+   Descontos estimados com as tabelas de 2026: INSS progressivo e IR com a isenção até R$ 5.000 (Lei 15.270/2025). */
+const INSS=[[1621.00,.075],[2902.84,.09],[4354.27,.12],[8475.55,.14]];
+function inss(v){let t=0,ant=0;for(const[lim,a]of INSS){if(v<=ant)break;t+=(Math.min(v,lim)-ant)*a;ant=lim}return t}
+function irrf(bruto,ins){
+  const base=bruto-Math.max(ins,607.20);
+  const F=[[2428.80,0,0],[2826.65,.075,182.16],[3751.05,.15,394.16],[4664.68,.225,675.49],[Infinity,.275,908.73]];
+  const [,a,d]=F.find(f=>base<=f[0]);let ir=Math.max(0,base*a-d);
+  if(bruto<=5000)ir=0;else if(bruto<=7350)ir=Math.max(0,ir-(978.62-0.133145*bruto));
+  return ir;
+}
+/* 25/11 (Paulo): a hora extra feita num mês só é paga no mês SEGUINTE.
+   Então o pagamento do mês = salário + periculosidade do mês + HE/noturno/DSR do mês ANTERIOR.
+   A HE feita neste mês aparece à parte, como "vai receber em <próximo mês>". */
+const mesAnt=mes=>{const [a,m]=mes.split('-').map(Number);return m===1?`${a-1}-12`:`${a}-${String(m-1).padStart(2,'0')}`};
+const mesProx=mes=>{const [a,m]=mes.split('-').map(Number);return m===12?`${a+1}-01`:`${a}-${String(m+1).padStart(2,'0')}`};
+const soMes=mes=>new Date(mes+'-15T12:00:00').toLocaleDateString('pt-BR',{month:'long'});
+function variaveis(mes,c){
+  const v={he:0,hHe:0,not:0,hNot:0,dsr:0,ticket:0,dTicket:0,dias:0};
+  st.dias.filter(x=>x.data.startsWith(mes)).forEach(x=>{const k=calc(x,c);v.dias++;v.he+=k.vExtra;v.hHe+=k.extras;v.not+=k.vNot;v.hNot+=k.not;v.dsr+=k.vDsr;if(k.ticket){v.ticket+=k.ticket;v.dTicket++}});
+  return v;
+}
+function fimMes(mes){
+  const c=st.cfg, ant=variaveis(mesAnt(mes),c), atual=variaveis(mes,c);
+  const m={dias:atual.dias,he:ant.he,hHe:ant.hHe,not:ant.not,hNot:ant.hNot,dsr:ant.dsr,ticket:atual.ticket,dTicket:atual.dTicket};
+  m.mesHe=mesAnt(mes);m.prox=mesProx(mes);m.heAtual=atual.he+atual.not+atual.dsr;m.hHeAtual=atual.hHe;
+  m.tkFixo=+c.ticketMes||0;m.tkDias=m.ticket;m.ticket=m.tkFixo+m.tkDias;
+  m.sal=c.salario;m.per=c.salario*c.pPer/100;
+  m.bruto=m.sal+m.per+m.he+m.not+m.dsr;m.inss=inss(m.bruto);m.ir=irrf(m.bruto,m.inss);m.liq=m.bruto-m.inss-m.ir;
+  m.adiant=+c.adiant||0;m.vt=+c.descVt||0;m.outros=+c.descOutros||0;m.extra=+c.extraRec||0;
+  m.recebe=m.liq-m.adiant-m.vt-m.outros+m.extra; // o que cai na conta no fim do mês
+  return m;
+}
+const nomeMes=mes=>new Date(mes+'-15T12:00:00').toLocaleDateString('pt-BR',{month:'long',year:'numeric'});
+
+let tipo='normal';
+function setTipo(t){tipo=t;$('tipo-normal').setAttribute('aria-pressed',t==='normal');$('tipo-ft').setAttribute('aria-pressed',t==='ft');render()}
+$('tipo-normal').onclick=()=>setTipo('normal');$('tipo-ft').onclick=()=>setTipo('ft');
+
+function cur(){return{data:$('data').value||hoje(),tipo,ini:$('ini').value,alm1:$('alm1').value,alm2:$('alm2').value,fim:$('fim').value}}
+function fillForm(d){$('data').value=d.data;$('ini').value=d.ini||'';$('alm1').value=d.alm1||'';$('alm2').value=d.alm2||'';$('fim').value=d.fim||'';setTipo(d.tipo||'normal')}
+function draft(){try{localStorage.setItem(KEY+'-rascunho',JSON.stringify(cur()))}catch(e){}}
+
+document.querySelectorAll('[data-now]').forEach(b=>b.onclick=()=>{const n=new Date();$(b.dataset.now).value=String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0');if(!$('data').value)$('data').value=hoje();draft();render()});
+['data','ini','alm1','alm2','fim'].forEach(id=>$(id).addEventListener('input',()=>{draft();render()}));
+$('data').addEventListener('change',()=>{const d=st.dias.find(x=>x.data===$('data').value);if(d)fillForm(d)});
+
+const cfgIds=['salario','divisor','ticketMes','ticket','pHe','pPer','pDsr','pNot','adiant','descVt','descOutros','extraRec'];['adiant','descVt','descOutros','extraRec'].forEach(k=>{if(st.cfg[k]==null)st.cfg[k]=0});if(st.cfg.pDsr==null)st.cfg.pDsr=20;if(st.cfg.pNot==null)st.cfg.pNot=20;/* 25/11: o ticket dos motoristas Vix é fixo, R$ 760,84 por mês (não é por dia) */if(st.cfg.ticketMes==null){st.cfg.ticketMes=760.84;st.cfg.ticket=0;save()}if(st.cfg.exemplo)st.cfg={...DEF.cfg};
+cfgIds.forEach(id=>{$(id).value=st.cfg[id];$(id).addEventListener('input',()=>{const v=parseFloat($(id).value);if(!isNaN(v)&&v>=0&&!(id==='divisor'&&v===0)){st.cfg[id]=v;st.cfg.exemplo=false;save();render()}})});
+$('ticketNormal').checked=!!st.cfg.ticketNormal;
+/* 25/11: jornada no formato horas:minutos (ex.: 8:40). Os dois pontos entram sozinhos ao digitar 840. Guardada em horas decimais. */
+const jorTxt=h=>{const m=Math.round((+h||0)*60);return Math.floor(m/60)+':'+String(m%60).padStart(2,'0')};
+const jorLe=t=>{t=String(t).trim().replace(',','.');let m=t.match(/^(\d{1,2}):(\d{1,2})$/);if(m){const mi=+m[2];return mi<60?+m[1]+mi/60:NaN}if(/^\d{3,4}$/.test(t)){const mi=+t.slice(-2);return mi<60?+t.slice(0,-2)+mi/60:NaN}if(/^\d{1,2}(\.\d+)?$/.test(t))return +t;return NaN};
+$('jornada').value=jorTxt(st.cfg.jornada);
+$('jornada').addEventListener('input',e=>{const el=$('jornada');let d=el.value.replace(/\D/g,'').slice(0,4);if(e.inputType&&e.inputType.startsWith('delete')&&el.value.includes(':')){}else if(d.length>=3)el.value=d.slice(0,-2)+':'+d.slice(-2);const v=jorLe(el.value);if(!isNaN(v)&&v>0&&v<=24){st.cfg.jornada=v;st.cfg.exemplo=false;save();render()}});
+$('jornada').addEventListener('blur',()=>{$('jornada').value=jorTxt(st.cfg.jornada)});
+$('ticketNormal').onchange=()=>{st.cfg.ticketNormal=$('ticketNormal').checked;save();render()};
+$('heComPer').checked=!!st.cfg.heComPer;
+$('heComPer').onchange=()=>{st.cfg.heComPer=$('heComPer').checked;save();render()};
+
+$('salvar').onclick=()=>{
+  const d=cur();
+  if(!d.ini||!d.fim){$('msg').textContent='Marque pelo menos o início e o término.';return}
+  let aviso='';
+  if(confereOrdem(d)){const n=arrumaOrdem(d);if(n===d){$('msg').textContent='Arrume os horários (veja o aviso em laranja) e salve de novo.';return}
+    Object.assign(d,n);fillForm(d);aviso=' Os horários estavam fora de ordem e eu arrumei.'}
+  st.dias=st.dias.filter(x=>x.data!==d.data);st.dias.push(d);st.dias.sort((a,b)=>b.data.localeCompare(a.data));save();
+  $('msg').textContent='Dia '+d.data.split('-').reverse().join('/')+' salvo.'+aviso;render();
+};
+
+/* 20/11: horários fora de ordem (ex.: chegada 08:30, "almoço" 18:30, "volta" 12:00, saída 13:00) → coloca em ordem
+   sozinho: o menor é a chegada, depois saída e volta do almoço, o maior é a saída. Só mexe quando a ordem está errada. */
+function arrumaOrdem(d){
+  if(!confereOrdem(d))return d;
+  const t=[d.ini,d.alm1,d.alm2,d.fim].filter(Boolean).sort((a,b)=>toMin(a)-toMin(b));
+  const n=t.length===4?{...d,ini:t[0],alm1:t[1],alm2:t[2],fim:t[3]}:t.length===2?{...d,ini:t[0],alm1:'',alm2:'',fim:t[1]}:d;
+  return confereOrdem(n)?d:{...n,arrumado:true};
+}
+function arrumaSalvos(){let mexeu=false;st.dias=st.dias.map(x=>{const n=arrumaOrdem(x);if(n!==x)mexeu=true;return n});return mexeu}
+function weekStart(s){const d=new Date(s+'T12:00:00');const w=(d.getDay()+6)%7;d.setDate(d.getDate()-w);return d.toISOString().slice(0,10)}
+function confereOrdem(d){
+  const v=[d.ini,d.alm1,d.alm2,d.fim].map(toMin);
+  if(v[0]==null||v[3]==null)return '';
+  const rel=x=>x==null?null:(x-v[0]+1440)%1440; // minutos depois da chegada (vale para quem vira a noite)
+  const [,a1,a2,f]=v.map(rel);
+  if((a1!=null&&a1>f)||(a2!=null&&a2>f)||(a1!=null&&a2!=null&&a2<a1))return '⚠️ Confira os horários: o almoço tem que ficar entre a chegada e a saída, nesta ordem: 1 chegada, 2 saiu para o almoço, 3 voltou, 4 saída.';
+  return '';
+}
+function render(){
+  const c=st.cfg, d=cur(), r=calc(d,c);
+  const aviso=confereOrdem(d);$('ordem').textContent=aviso;$('ordem').hidden=!aviso;
+  $('aviso-ex').hidden=!c.exemplo;
+  $('res').innerHTML=(r.trab?'':'<p class="note">Preencha os horários para ver o cálculo.</p>')+
+    `<div class="line"><span>Horas trabalhadas</span><span>${hm(r.trab)}</span></div>`+
+    (d.tipo==='ft'?'':`<div class="line"><span>Horas normais (com periculosidade)</span><span>${hm(r.normais)} · ${brl(r.vNormal)}</span></div>`)+
+    `<div class="line"><span>Hora extra ${c.pHe}%${c.heComPer?` + periculosidade ${c.pPer}%`:''}</span><span>${hm(r.extras)} · ${brl(r.vExtra)}</span></div>`+
+    (r.vNot?`<div class="line"><span>Adicional noturno ${c.pNot}%</span><span>${hm(r.not)} · ${brl(r.vNot)}</span></div>`:'')+
+    (r.vDsr?`<div class="line"><span>Reflexo DSR (${c.pDsr}% sobre HE e noturno)</span><span>${brl(r.vDsr)}</span></div>`:'')+
+    (r.ticket?`<div class="line"><span>Ticket alimentação</span><span>${brl(r.ticket)}</span></div>`:'')+
+    `<div class="line" style="align-items:baseline"><span>Diária</span><span class="big">${brl(r.total)}</span></div>`;
+  const b=base(c);
+  $('base').innerHTML=`<div class="line"><span>Hora comum</span><span>${brl(b.hora)}</span></div><div class="line"><span>Hora com periculosidade ${c.pPer}%</span><span>${brl(b.horaPer)}</span></div><div class="line"><span>Hora extra ${c.pHe}% (sobre a hora ${c.heComPer?'com periculosidade':'comum'})</span><span>${brl(b.horaHe)}</span></div>`;
+  const today=hoje(), ws=weekStart(today), mes=today.slice(0,7);
+  const sum=f=>st.dias.filter(f).reduce((a,x)=>{const k=calc(x,c);a.v+=k.total;a.h+=k.extras;return a},{v:0,h:0});
+  const td=sum(x=>x.data===today), sw=sum(x=>weekStart(x.data)===ws), sm=sum(x=>x.data.startsWith(mes));
+  $('t-dia').textContent=brl(td.v);$('h-dia').textContent=hm(td.h)+' HE';
+  $('t-sem').textContent=brl(sw.v);$('h-sem').textContent=hm(sw.h)+' HE';
+  $('t-mes').textContent=brl(sm.v);$('h-mes').textContent=hm(sm.h)+' HE';
+  const fm=fimMes(mes), ln=(a,b,cl='')=>`<div class="line ${cl}"><span>${a}</span><span>${b}</span></div>`;
+  const mexeu=fm.adiant||fm.vt||fm.outros||fm.extra;
+  $('salario-topo').innerHTML=`<small>No fim de ${nomeMes(mes)} você recebe</small>`+
+    `<div class="valor">${brl(fm.recebe)}</div><div>na conta</div>`+
+    (mexeu?`<div class="soma">Salário líquido ${brl(fm.liq)}${fm.adiant?` − adiantamento ${brl(fm.adiant)}`:''}${fm.vt?` − vale-transporte ${brl(fm.vt)}`:''}${fm.outros?` − outros ${brl(fm.outros)}`:''}${fm.extra?` + ${brl(fm.extra)}`:''}</div>`:'')+
+    `<div class="tk"><span>+ Ticket alimentação</span><b>${brl(fm.ticket)}</b></div>`+
+    `<a href="#fimmes">ver a conta completa</a>`;
+  $('fimmes').innerHTML=`<h3>Seu mês: quanto vai receber (${nomeMes(mes)})</h3>`+
+    ln('Salário base',brl(fm.sal))+ln(`Periculosidade ${c.pPer}%`,brl(fm.per))+
+    ln(`Horas extras feitas em ${soMes(fm.mesHe)} (${hm(fm.hHe)})`,brl(fm.he))+(fm.not?ln(`Adicional noturno de ${soMes(fm.mesHe)} (${hm(fm.hNot)})`,brl(fm.not)):'')+
+    (fm.dsr?ln(`Reflexo DSR de ${soMes(fm.mesHe)}`,brl(fm.dsr)):'')+
+    ln('Total bruto',brl(fm.bruto),'sum')+
+    ln('INSS (desconto)','− '+brl(fm.inss),'neg')+(fm.ir?ln('Imposto de renda (desconto)','− '+brl(fm.ir),'neg'):ln('Imposto de renda','isento'))+
+    ln('Salário líquido',brl(fm.liq),'sum')+
+    (fm.adiant?ln('Adiantamento já recebido','− '+brl(fm.adiant),'neg'):'')+(fm.vt?ln('Vale-transporte','− '+brl(fm.vt),'neg'):'')+
+    (fm.outros?ln('Outros descontos','− '+brl(fm.outros),'neg'):'')+(fm.extra?ln('Outros valores a receber','+ '+brl(fm.extra)):'')+
+    `<div class="line liq"><span><b>Recebe no fim do mês</b><br><small class="note">cai na conta</small></span><span class="big">${brl(fm.recebe)}</span></div>`+
+    `<div class="line tk"><span><b>🍽️ Ticket alimentação</b><br><small class="note">${tkNota(fm,c)} · no cartão</small></span><span class="big">${brl(fm.ticket)}</span></div>`+
+    `<div class="line sum"><span>Total no mês (líquido + ticket)</span><span>${brl(fm.liq+fm.ticket)}</span></div>`+
+    `<div class="line" style="margin-top:8px"><span><b>⏳ Horas extras feitas em ${soMes(mes)}</b><br><small class="note">${hm(fm.hHeAtual)} até agora · você recebe no pagamento de ${nomeMes(fm.prox)}</small></span><span class="big">${brl(fm.heAtual)}</span></div>`+
+    `<p class="note" style="margin:4px 0 0">A hora extra é paga no mês seguinte: este pagamento traz as horas extras de ${soMes(fm.mesHe)}. Descontos estimados pelas tabelas de 2026 (sem dependentes, vale-transporte ou outros descontos da empresa).</p>`;
+  $('dias').innerHTML=st.dias.length?st.dias.map(x=>{const k=calc(x,c);return `<div class="day"><div class="row" style="justify-content:space-between"><b>${x.data.split('-').reverse().join('/')}</b><span class="chip ${x.tipo==='ft'?'ft':''}">${x.tipo==='ft'?'FT':'Normal'}</span></div><div class="line"><span>${x.ini}–${x.fim}${x.alm1?` · almoço ${x.alm1}–${x.alm2||'?'}`:''}</span><span>${brl(k.total)}</span></div><div class="row" style="justify-content:space-between"><span class="note">${hm(k.trab)} trabalhadas · ${hm(k.extras)} HE</span><span class="row"><button class="now" type="button" data-edit="${x.data}">Editar</button><button class="del" type="button" data-del="${x.data}">Apagar</button></span></div></div>`}).join(''):'<p class="note">Nenhum dia salvo ainda. Marque o ponto acima e toque em "Salvar o dia".</p>';
+  document.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>{fillForm(st.dias.find(x=>x.data===b.dataset.edit));window.scrollTo({top:0,behavior:'smooth'})});
+  document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{if(b.dataset.confirm){st.dias=st.dias.filter(x=>x.data!==b.dataset.del);save();render()}else{b.dataset.confirm=1;b.textContent='Toque de novo para apagar'}});
+}
+/* 📤 relatório em texto: do dia que está na tela ou do mês inteiro */
+const NL=String.fromCharCode(10);
+const dataBR=s=>s.split('-').reverse().join('/');
+/* 📊 20/11: relatório em formato de PLANILHA. No WhatsApp/WuApp o bloco entre 3 crases vira letra de máquina
+   (todas do mesmo tamanho), então as colunas ficam alinhadas como no Excel. Largura ~34 letras: cabe na tela do celular. */
+const BT=String.fromCharCode(96).repeat(3);
+const padR=(s,n)=>{s=String(s);return s.length>=n?s.slice(0,n):s+' '.repeat(n-s.length)};
+const padL=(s,n)=>{s=String(s);return s.length>=n?s.slice(0,n):' '.repeat(n-s.length)+s};
+const num=v=>v.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+/* 20/11: texto SIMPLES, sem emojis, asteriscos, crases ou linhas de traços (o Paulo achou feio nas respostas).
+   Uma informação por linha, no formato "Nome: valor". */
+function relatorio(qual){
+  const c=st.cfg, L=[];
+  const it=(a,b)=>L.push(`${a}: ${b}`);
+  if(qual==='dia'){
+    const d=cur(),r=calc(d,c);
+    L.push('Horas Motoristas Vix', `${dataBR(d.data)} - ${d.tipo==='ft'?'FT (folga trabalhada)':'Dia normal'}`, '');
+    it('Chegada',d.ini||'não marcado');
+    it('Saiu para o almoço',d.alm1||'não marcado');
+    it('Voltou do almoço',d.alm2||'não marcado');
+    it('Saída',d.fim||'não marcado');
+    L.push('');
+    it('Horas trabalhadas',hm(r.trab));
+    if(d.tipo!=='ft')it('Horas normais',hm(r.normais));
+    it('Hora extra',hm(r.extras));
+    if(r.vNot)it('Horas noturnas',hm(r.not));
+    L.push('');
+    if(d.tipo!=='ft')it('Valor normal',brl(r.vNormal));
+    it('Valor da hora extra',brl(r.vExtra));
+    if(r.vNot)it('Adicional noturno',brl(r.vNot));
+    if(r.vDsr)it('Reflexo DSR',brl(r.vDsr));
+    if(r.ticket)it('Ticket alimentação',brl(r.ticket));
+    it('Total do dia',brl(r.total));
+  }else{
+    const mes=hoje().slice(0,7), dias=st.dias.filter(x=>x.data.startsWith(mes)).sort((a,b)=>a.data.localeCompare(b.data));
+    let he=0,tr=0;
+    const fm0=fimMes(mes);
+    L.push('Horas Motoristas Vix', `Mês ${mes.split('-').reverse().join('/')}`, '',
+      `VAI RECEBER NO FIM DO MÊS: ${brl(fm0.recebe)}`, `TICKET ALIMENTAÇÃO: ${brl(fm0.ticket)}`, '');
+    if(!dias.length)L.push('Nenhum dia salvo neste mês ainda.','');
+    else{
+      dias.forEach(x=>{const k=calc(x,c);he+=k.extras;tr+=k.trab;
+        L.push(`${dataBR(x.data).slice(0,5)} ${x.tipo==='ft'?'FT':'Normal'}, das ${x.ini||'?'} às ${x.fim||'?'}, hora extra ${hm(k.extras)}, ${brl(k.total)}`)});
+      L.push('');
+      it('Dias lançados',dias.length);
+      it('Horas trabalhadas',hm(tr));
+      it('Horas extras',hm(he));
+      L.push('');
+    }
+    const fm=fimMes(mes);
+    L.push('Quanto vai receber no mês');
+    it('Salário base',brl(fm.sal));
+    it('Periculosidade',brl(fm.per));
+    it(`Horas extras de ${soMes(fm.mesHe)}`,brl(fm.he));
+    if(fm.not)it('Adicional noturno',brl(fm.not));
+    if(fm.dsr)it('Reflexo DSR',brl(fm.dsr));
+    it('Total bruto',brl(fm.bruto));
+    it('Desconto INSS',brl(fm.inss));
+    it('Imposto de renda',fm.ir?brl(fm.ir):'isento');
+    it('Salário líquido',brl(fm.liq));
+    if(fm.adiant)it('Adiantamento já recebido',brl(fm.adiant));
+    if(fm.vt)it('Desconto vale-transporte',brl(fm.vt));
+    if(fm.outros)it('Outros descontos',brl(fm.outros));
+    if(fm.extra)it('Outros valores a receber',brl(fm.extra));
+    it('Recebe no fim do mês',brl(fm.recebe));
+    it(tkRot(fm),brl(fm.ticket));
+    it('Fim do mês com ticket',brl(fm.recebe+fm.ticket));
+    L.push('Descontos estimados pelas tabelas de 2026.');
+  }
+  L.push('', 'Calculado em wuapp.com.br/horas');
+  return L.join(NL);
+}
+
+/* 📊 20/11: tudo em PLANILHA EXCEL caprichada (o Paulo não quer texto): cabeçalho colorido, bordas, R$,
+   horas somadas e o "Recebe no fim do mês" em destaque. Usa ExcelJS (carrega só quando a pessoa toca no botão). */
+function carregaExcel(){
+  if(window.ExcelJS)return Promise.resolve(window.ExcelJS);
+  return new Promise((ok,erro)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js';s.onload=()=>window.ExcelJS?ok(window.ExcelJS):erro(new Error('excel'));s.onerror=()=>erro(new Error('sem internet'));document.head.appendChild(s)});
+}
+const VERDE='FF0E8A5F',VERDE_CLARO='FFE3F2EC',CINZA='FFF3F5F4',BORDA='FFB9C6BF';
+const RS='"R$" #,##0.00',HORAS='[h]:mm';
+const borda={top:{style:'thin',color:{argb:BORDA}},left:{style:'thin',color:{argb:BORDA}},bottom:{style:'thin',color:{argb:BORDA}},right:{style:'thin',color:{argb:BORDA}}};
+const pinta=(c,argb)=>{c.fill={type:'pattern',pattern:'solid',fgColor:{argb}}};
+const hx=m=>m/1440; // minutos → fração de dia (o Excel soma horas assim)
+function titulo(ws,ate,texto,sub){
+  ws.mergeCells(`A1:${ate}1`);const t=ws.getCell('A1');t.value=texto;t.font={bold:true,size:16,color:{argb:'FFFFFFFF'}};pinta(t,VERDE);t.alignment={vertical:'middle',horizontal:'center'};ws.getRow(1).height=30;
+  ws.mergeCells(`A2:${ate}2`);const s2=ws.getCell('A2');s2.value=sub;s2.font={size:11,color:{argb:'FF5D6B65'}};s2.alignment={horizontal:'center'};
+}
+function destaque(ws,linha,ate,rotulo,valor,grande){
+  const meio=String.fromCharCode(65+Math.floor((ate.charCodeAt(0)-65)/2));
+  const prox=String.fromCharCode(meio.charCodeAt(0)+1);
+  ws.mergeCells(`A${linha}:${meio}${linha}`);ws.mergeCells(`${prox}${linha}:${ate}${linha}`);
+  const a=ws.getCell(`A${linha}`),b=ws.getCell(`${prox}${linha}`);
+  a.value=rotulo;b.value=+valor.toFixed(2);b.numFmt=RS;
+  [a,b].forEach(c=>{pinta(c,grande?VERDE:VERDE_CLARO);c.border=borda;c.alignment={vertical:'middle',horizontal:c===a?'left':'right',indent:1}});
+  a.font={bold:true,size:grande?14:12,color:{argb:grande?'FFFFFFFF':'FF14201B'}};
+  b.font={bold:true,size:grande?20:13,color:{argb:grande?'FFFFFFFF':'FF0E8A5F'}};
+  ws.getRow(linha).height=grande?34:22;
+}
+/* bloco "Resumo do mês": 2 colunas (item | valor) a partir da linha l */
+function resumo(ws,l,fm,ate){
+  const meio=String.fromCharCode(65+Math.floor((ate.charCodeAt(0)-65)/2)),prox=String.fromCharCode(meio.charCodeAt(0)+1);
+  ws.mergeCells(`A${l}:${ate}${l}`);const h=ws.getCell(`A${l}`);h.value='RESUMO DO MÊS';h.font={bold:true,size:12,color:{argb:'FFFFFFFF'}};pinta(h,VERDE);h.alignment={horizontal:'center'};l++;
+  const itens=[['Salário base',fm.sal],['Periculosidade',fm.per],[`Horas extras de ${soMes(fm.mesHe)}`,fm.he],['Adicional noturno',fm.not],['Reflexo DSR',fm.dsr],['TOTAL BRUTO',fm.bruto,1],
+    ['Desconto INSS (estimado)',-fm.inss],['Imposto de renda (estimado)',-fm.ir],['SALÁRIO LÍQUIDO',fm.liq,1],
+    ['Adiantamento já recebido',-fm.adiant],['Vale-transporte',-fm.vt],['Outros descontos',-fm.outros],['Outros valores a receber',fm.extra]];
+  itens.forEach(([rot,v,forte],k)=>{
+    if(!forte&&!v&&k>4)return; // descontos zerados não aparecem
+    ws.mergeCells(`A${l}:${meio}${l}`);ws.mergeCells(`${prox}${l}:${ate}${l}`);
+    const a=ws.getCell(`A${l}`),b=ws.getCell(`${prox}${l}`);a.value=rot;b.value=+v.toFixed(2);b.numFmt=RS;
+    [a,b].forEach(c=>{c.border=borda;c.alignment={horizontal:c===a?'left':'right',indent:1};if(forte)pinta(c,CINZA);if(k%2&&!forte)pinta(c,'FFFAFBFA')});
+    a.font={bold:!!forte};b.font={bold:!!forte,color:{argb:v<0?'FFB42318':'FF14201B'}};l++;
+  });
+  return l;
+}
+/* 📄 PDF com a mesma tabela da planilha (o Chrome do Android não deixa enviar .xlsx; PDF ele deixa) */
+function carregaPdf(){
+  if(window.jspdf&&window.jspdf.jsPDF.API.autoTable)return Promise.resolve(window.jspdf.jsPDF);
+  const js=src=>new Promise((ok,erro)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>erro(new Error('sem internet'));document.head.appendChild(s)});
+  return js('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js').then(()=>js('https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js')).then(()=>window.jspdf.jsPDF);
+}
+const hmx=m=>hm(m);
+const rs=v=>(v<0?'- ':'')+brl(Math.abs(v));
+function fazPdf(J,qual){
+  const c=st.cfg,mes=hoje().slice(0,7),fm=fimMes(mes);
+  const deitado=qual==='mes';
+  const doc=new J({orientation:deitado?'landscape':'portrait',unit:'mm',format:'a4'});
+  const W=doc.internal.pageSize.getWidth(),M=12;
+  const verde=[14,138,95],claro=[227,242,236];
+  // faixa do título
+  doc.setFillColor(...verde);doc.rect(0,0,W,20,'F');doc.setTextColor(255,255,255);doc.setFont('helvetica','bold');doc.setFontSize(16);
+  doc.text(qual==='mes'?`Horas Motoristas Vix - ${nomeMes(mes)}`:'Horas Motoristas Vix',W/2,13,{align:'center'});
+  doc.setTextColor(93,107,101);doc.setFont('helvetica','normal');doc.setFontSize(10);
+  let y=27;
+  const dias=qual==='dia'?[cur()]:st.dias.filter(x=>x.data.startsWith(mes)).sort((a,b)=>a.data.localeCompare(b.data));
+  doc.text(qual==='dia'?`${dataBR(dias[0].data)} - ${dias[0].tipo==='ft'?'FT (folga trabalhada)':'Dia normal'}`:`${dias.length} ${dias.length===1?'dia lançado':'dias lançados'} - feito em ${dataBR(hoje())}`,W/2,y,{align:'center'});
+  y+=5;
+  // quadro grande: quanto recebe
+  const caixa=(rot,val,grande)=>{doc.setFillColor(...(grande?verde:claro));doc.roundedRect(M,y,W-2*M,grande?18:11,2,2,'F');
+    doc.setTextColor(...(grande?[255,255,255]:[20,32,27]));doc.setFont('helvetica','bold');doc.setFontSize(grande?12:11);doc.text(rot,M+5,y+(grande?11:7.3));
+    doc.setFontSize(grande?20:13);doc.setTextColor(...(grande?[255,255,255]:verde));doc.text(val,W-M-5,y+(grande?12:7.6),{align:'right'});y+=(grande?21:14)};
+  caixa(`RECEBE NO FIM DE ${nomeMes(mes).toUpperCase()}`,brl(fm.recebe),true);
+  caixa(tkRot(fm),brl(fm.ticket),false);
+  const estilo={theme:'grid',headStyles:{fillColor:verde,textColor:255,fontStyle:'bold',halign:'center'},styles:{fontSize:deitado?9:10,cellPadding:2,lineColor:[185,198,191],lineWidth:.2},alternateRowStyles:{fillColor:[243,245,244]},margin:{left:M,right:M}};
+  if(qual==='dia'){
+    const d=dias[0],r=calc(d,c);
+    const linhas=[['Chegada',d.ini||'-'],['Saiu para o almoço',d.alm1||'-'],['Voltou do almoço',d.alm2||'-'],['Saída',d.fim||'-'],
+      ['Horas trabalhadas',hmx(r.trab)],...(d.tipo!=='ft'?[['Horas normais',hmx(r.normais)]]:[]),['Hora extra',hmx(r.extras)],...(r.not?[['Horas noturnas',hmx(r.not)]]:[]),
+      ...(d.tipo!=='ft'?[['Valor normal',brl(r.vNormal)]]:[]),['Valor da hora extra',brl(r.vExtra)],...(r.vNot?[['Adicional noturno',brl(r.vNot)]]:[]),...(r.vDsr?[['Reflexo DSR',brl(r.vDsr)]]:[]),...(r.ticket?[['Ticket alimentação',brl(r.ticket)]]:[])];
+    doc.autoTable({...estilo,startY:y,head:[['Item','Valor']],body:linhas,foot:[['TOTAL DO DIA',brl(r.total)]],footStyles:{fillColor:claro,textColor:[20,32,27],fontStyle:'bold'},columnStyles:{1:{halign:'right'}},didParseCell:h=>{if(h.column.index===1)h.cell.styles.halign='right'}});
+  }else{
+    let tt=0,te=0,tn=0,vhe=0,vn=0,vd=0,vt=0,tot=0;
+    const body=dias.map(x=>{const k=calc(x,c);tt+=k.trab;te+=k.extras;tn+=k.not;vhe+=k.vExtra;vn+=k.vNot;vd+=k.vDsr;vt+=k.ticket;tot+=k.total;
+      return [dataBR(x.data),x.tipo==='ft'?'FT':'Normal',x.ini||'-',x.alm1?`${x.alm1} - ${x.alm2||'?'}`:'-',x.fim||'-',hmx(k.trab),hmx(k.extras),hmx(k.not),brl(k.vExtra),brl(k.vNot),brl(k.vDsr),brl(k.ticket),brl(k.total)]});
+    doc.autoTable({...estilo,startY:y,head:[['Data','Tipo','Chegada','Almoço','Saída','Trabalhadas','Hora extra','Noturno','Valor HE','Adic. noturno','DSR','Ticket','Total do dia']],body,
+      foot:[['TOTAL','','','','',hmx(tt),hmx(te),hmx(tn),brl(vhe),brl(vn),brl(vd),brl(vt),brl(tot)]],showFoot:'lastPage',footStyles:{fillColor:claro,textColor:[20,32,27],fontStyle:'bold',halign:'right'},
+      columnStyles:{0:{halign:'center'},1:{halign:'center'},2:{halign:'center'},3:{halign:'center'},4:{halign:'center'},5:{halign:'right'},6:{halign:'right'},7:{halign:'right'},8:{halign:'right'},9:{halign:'right'},10:{halign:'right'},11:{halign:'right'},12:{halign:'right'}}});
+    const res=[['Salário base',fm.sal],['Periculosidade',fm.per],[`Horas extras de ${soMes(fm.mesHe)}`,fm.he],['Adicional noturno',fm.not],['Reflexo DSR',fm.dsr],['TOTAL BRUTO',fm.bruto],
+      ['Desconto INSS (estimado)',-fm.inss],['Imposto de renda (estimado)',-fm.ir],['SALÁRIO LÍQUIDO',fm.liq],['Adiantamento já recebido',-fm.adiant],['Vale-transporte',-fm.vt],['Outros descontos',-fm.outros],['Outros valores a receber',fm.extra]]
+      .filter(([r,v],k)=>k<6||r===r.toUpperCase()||v).map(([r,v])=>[r,rs(v)]);
+    doc.autoTable({...estilo,startY:doc.lastAutoTable.finalY+6,head:[['RESUMO DO MÊS','']],body:res,foot:[[`RECEBE NO FIM DE ${nomeMes(mes).toUpperCase()}`,brl(fm.recebe)]],
+      footStyles:{fillColor:verde,textColor:255,fontStyle:'bold',fontSize:12},columnStyles:{1:{halign:'right'}},tableWidth:Math.min(130,W-2*M),showFoot:'lastPage',pageBreak:'avoid',
+      didParseCell:h=>{if(h.column.index===1)h.cell.styles.halign='right';if(h.section==='body'&&/^[A-ZÁÍ ]+$/.test(String(h.row.raw[0])))h.cell.styles.fontStyle='bold'}});
+  }
+  const fy=(doc.lastAutoTable?doc.lastAutoTable.finalY:y)+8;
+  doc.setFont('helvetica','italic');doc.setFontSize(8);doc.setTextColor(93,107,101);
+  doc.text('Descontos de INSS e imposto de renda estimados pelas tabelas de 2026. Calculado em wuapp.com.br/horas',M,fy);
+  return doc.output('blob');
+}
+async function enviaPdf(qual){
+  const msg=t=>{$(qual==='dia'?'msg':'msg3').textContent=t};
+  const mes=hoje().slice(0,7);
+  if(qual==='dia'&&(!$('ini').value||!$('fim').value)){msg('Marque pelo menos a chegada e a saída antes de enviar.');return}
+  if(qual==='mes'&&!st.dias.some(x=>x.data.startsWith(mes))){msg('Salve pelo menos um dia neste mês para gerar a planilha.');return}
+  let J;try{J=await carregaPdf()}catch(e){msg('Precisa de internet para gerar a planilha. Tente de novo.');return}
+  const blob=fazPdf(J,qual);
+  const nome=qual==='dia'?`horas-vix-dia-${cur().data}.pdf`:`horas-vix-${mes}.pdf`;
+  const f=new File([blob],nome,{type:'application/pdf'});
+  if(navigator.canShare&&navigator.canShare({files:[f]})){
+    try{await navigator.share({files:[f],title:'Horas Motoristas Vix'});msg('Planilha enviada.');return}
+    catch(e){if(e&&e.name==='AbortError'){msg('');return}if(e&&e.name==='NotAllowedError'){mostraEnviar(qual,f);return}}
+  }
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nome;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);
+  msg('A planilha foi baixada (pasta Downloads). Mande pelo clipe da conversa.');
+}
+/* botão "Toque aqui para enviar" quando o celular não abriu a lista de enviar sozinho */
+function mostraEnviar(qual,f){
+  const alvo=$(qual==='dia'?'msg':'msg3');
+  alvo.innerHTML='';
+  const b=document.createElement('button');b.type='button';b.className='main';b.style.marginTop='8px';
+  b.textContent='Planilha pronta. Toque aqui para enviar';
+  b.onclick=()=>navigator.share({files:[f],title:'Horas Motoristas Vix'}).then(()=>{alvo.textContent='Planilha enviada.'}).catch(e=>{if(!(e&&e.name==='AbortError'))alvo.textContent='Não deu para enviar. Use "Baixar" e mande pelo clipe da conversa.'});
+  alvo.appendChild(b);
+}
+async function planilha(qual,via){
+  const msg=t=>{$(qual==='dia'?'msg':'msg3').textContent=t};
+  const c=st.cfg,mes=hoje().slice(0,7);
+  const dias=qual==='dia'?[cur()]:st.dias.filter(x=>x.data.startsWith(mes)).sort((a,b)=>a.data.localeCompare(b.data));
+  if(qual==='dia'&&(!dias[0].ini||!dias[0].fim)){msg('Marque pelo menos a chegada e a saída antes de enviar.');return}
+  if(!dias.length){msg('Salve pelo menos um dia neste mês para gerar a planilha.');return}
+  msg('Montando a planilha...');
+  let E;try{E=await carregaExcel()}catch(e){msg('Precisa de internet para gerar a planilha. Tente de novo.');return}
+  const wb=new E.Workbook();wb.creator='Horas Motoristas Vix';
+  const ws=wb.addWorksheet(qual==='dia'?'Dia':'Mês',{views:[{showGridLines:false}],pageSetup:{orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0,paperSize:9}});
+  const fm=fimMes(mes);
+  let nome;
+  if(qual==='dia'){
+    const d=dias[0],r=calc(d,c);
+    ws.columns=[{width:30},{width:20}];
+    titulo(ws,'B','Horas Motoristas Vix',`${dataBR(d.data)} - ${d.tipo==='ft'?'FT (folga trabalhada)':'Dia normal'}`);
+    let l=4;
+    const linha=(rot,v,fmt,forte)=>{const a=ws.getCell(`A${l}`),b=ws.getCell(`B${l}`);a.value=rot;b.value=v;if(fmt)b.numFmt=fmt;[a,b].forEach(x=>{x.border=borda;x.alignment={horizontal:x===a?'left':'right',indent:1};if(forte)pinta(x,VERDE_CLARO)});a.font={bold:!!forte};b.font={bold:!!forte};l++};
+    const cab=(t)=>{ws.mergeCells(`A${l}:B${l}`);const h=ws.getCell(`A${l}`);h.value=t;h.font={bold:true,color:{argb:'FFFFFFFF'}};pinta(h,VERDE);h.alignment={horizontal:'center'};l++};
+    cab('HORÁRIOS');linha('Chegada',d.ini||'-');linha('Saiu para o almoço',d.alm1||'-');linha('Voltou do almoço',d.alm2||'-');linha('Saída',d.fim||'-');l++;
+    cab('HORAS');linha('Trabalhadas',hx(r.trab),HORAS);if(d.tipo!=='ft')linha('Normais',hx(r.normais),HORAS);linha('Hora extra',hx(r.extras),HORAS);if(r.not)linha('Noturnas',hx(r.not),HORAS);l++;
+    cab('VALORES');if(d.tipo!=='ft')linha('Valor normal',+r.vNormal.toFixed(2),RS);linha('Valor da hora extra',+r.vExtra.toFixed(2),RS);if(r.vNot)linha('Adicional noturno',+r.vNot.toFixed(2),RS);if(r.vDsr)linha('Reflexo DSR',+r.vDsr.toFixed(2),RS);if(r.ticket)linha('Ticket alimentação',+r.ticket.toFixed(2),RS);
+    linha('TOTAL DO DIA',+r.total.toFixed(2),RS,true);l++;
+    destaque(ws,l,'B',`Recebe no fim de ${nomeMes(mes)}`,fm.recebe,true);
+    nome=`horas-vix-dia-${d.data}.xlsx`;
+  }else{
+    const COLS=[['Data',11],['Tipo',8],['Chegada',9],['Almoço',14],['Saída',9],['Trabalhadas',12],['Hora extra',11],['Noturno',9],['Valor HE',12],['Adic. noturno',12],['DSR',11],['Ticket',11],['Total do dia',13]];
+    ws.columns=COLS.map(([,w])=>({width:w}));
+    const ate='M';
+    titulo(ws,ate,`Horas Motoristas Vix - ${nomeMes(mes)}`,`${dias.length} ${dias.length===1?'dia lançado':'dias lançados'} - feito em ${dataBR(hoje())}`);
+    destaque(ws,4,ate,`RECEBE NO FIM DE ${nomeMes(mes).toUpperCase()}`,fm.recebe,true);
+    destaque(ws,5,ate,tkRot(fm),fm.ticket,false);
+    const H=7;
+    COLS.forEach(([t],k)=>{const cel=ws.getRow(H).getCell(k+1);cel.value=t;cel.font={bold:true,color:{argb:'FFFFFFFF'}};pinta(cel,VERDE);cel.border=borda;cel.alignment={horizontal:'center',vertical:'middle',wrapText:true}});
+    ws.getRow(H).height=22;
+    dias.forEach((x,k)=>{const r=calc(x,c);const row=ws.getRow(H+1+k);
+      row.values=[dataBR(x.data),x.tipo==='ft'?'FT':'Normal',x.ini||'-',x.alm1?`${x.alm1} - ${x.alm2||'?'}`:'-',x.fim||'-',hx(r.trab),hx(r.extras),hx(r.not),+r.vExtra.toFixed(2),+r.vNot.toFixed(2),+r.vDsr.toFixed(2),+r.ticket.toFixed(2),+r.total.toFixed(2)];
+      row.eachCell({includeEmpty:true},(cel,n)=>{cel.border=borda;cel.alignment={horizontal:n<=5?'center':'right'};if(n>=6&&n<=8)cel.numFmt=HORAS;if(n>=9)cel.numFmt=RS;if(k%2)pinta(cel,CINZA)});
+    });
+    const T=H+1+dias.length;const tr=ws.getRow(T);tr.getCell(1).value='TOTAL';
+    for(let n=6;n<=13;n++){const L=String.fromCharCode(64+n);tr.getCell(n).value={formula:`SUM(${L}${H+1}:${L}${T-1})`};tr.getCell(n).numFmt=n<=8?HORAS:RS}
+    tr.eachCell({includeEmpty:true},(cel,n)=>{cel.font={bold:true};pinta(cel,VERDE_CLARO);cel.border=borda;cel.alignment={horizontal:n<=5?'center':'right'}});
+    ws.mergeCells(`A${T}:E${T}`);
+    const fim=resumo(ws,T+2,fm,ate);
+    destaque(ws,fim,ate,`RECEBE NO FIM DE ${nomeMes(mes).toUpperCase()}`,fm.recebe,true);
+    const n=ws.getCell(`A${fim+2}`);n.value='Descontos de INSS e imposto de renda estimados pelas tabelas de 2026. Calculado em wuapp.com.br/horas';n.font={italic:true,size:9,color:{argb:'FF5D6B65'}};
+    ws.views=[{showGridLines:false,state:'frozen',ySplit:H}];
+    nome=`horas-vix-${mes}.xlsx`;
+  }
+  const blob=new Blob([await wb.xlsx.writeBuffer()],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+  if(via==='share'){
+    const f=new File([blob],nome,{type:blob.type});
+    if(navigator.canShare&&navigator.canShare({files:[f]})){
+      try{await navigator.share({files:[f],title:'Horas Motoristas Vix'});msg('Planilha enviada.');return}
+      catch(e){
+        if(e&&e.name==='AbortError'){msg('');return}
+        // demorou para montar e o celular "esqueceu" o toque: botão para enviar com 1 toque, planilha já pronta
+        if(e&&e.name==='NotAllowedError'){mostraEnviar(qual,f);return}
+      }
+    }
+  }
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nome;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);
+  msg(via==='share'?'Seu celular não deixou enviar direto: a planilha foi baixada (pasta Downloads). Mande pelo clipe da conversa.':'Planilha baixada (pasta Downloads). Abre no Excel, Google Planilhas ou WPS.');
+}
+/* 🔒 cópia de segurança legível: relatório arrumado em cima, código para recuperar só no fim */
+function textoCopia(){
+  const c=st.cfg, L=[];
+  const n=new Date();
+  L.push('HORAS MOTORISTAS VIX','Cópia de segurança',`Feita em ${dataBR(hoje())} às ${String(n.getHours()).padStart(2,'0')}:${String(n.getMinutes()).padStart(2,'0')}`,'');
+  L.push('Seus valores',`Salário: ${brl(c.salario)}`,`Jornada: ${jorTxt(c.jornada)} por dia (divisor ${c.divisor})`,`Hora extra: ${c.pHe}%${c.heComPer?' (com periculosidade)':' (sobre a hora comum)'}, periculosidade: ${c.pPer}%`,`DSR: ${c.pDsr}%, noturno: ${c.pNot}%`,`Ticket alimentação: ${brl(c.ticketMes||0)} fixo por mês`+(c.ticket?` + ${brl(c.ticket)} por dia${c.ticketNormal?' (também em dia normal)':' (só na FT)'}`:''),'');
+  const dias=[...st.dias].sort((a,b)=>a.data.localeCompare(b.data));
+  const porMes={};dias.forEach(x=>(porMes[x.data.slice(0,7)]=porMes[x.data.slice(0,7)]||[]).push(x));
+  if(!dias.length)L.push('Nenhum dia salvo ainda.','');
+  Object.keys(porMes).forEach(m=>{
+    let tot=0,he=0;
+    L.push(`Mês ${m.split('-').reverse().join('/')}`);
+    porMes[m].forEach(x=>{const k=calc(x,c);tot+=k.total;he+=k.extras;
+      L.push(`${dataBR(x.data).slice(0,5)} ${x.tipo==='ft'?'FT':'Normal'}, das ${x.ini} às ${x.fim}${x.alm1?`, almoço das ${x.alm1} às ${x.alm2||'?'}`:''}, ${hm(k.trab)} trabalhadas, ${hm(k.extras)} de hora extra, ${brl(k.total)}`);
+    });
+    L.push(`Total do mês: ${hm(he)} de hora extra, ${brl(tot)}`,'');
+  });
+  L.push('Para recuperar: abra wuapp.com.br/horas, cole TODO este texto em "Cópia de segurança" e toque em Recuperar.','CÓDIGO (não apague):',JSON.stringify(st));
+  return L.join(NL);
+}
+function lerCopia(t){const i=t.indexOf('{"cfg"');const j=t.lastIndexOf('}');if(i<0||j<i)throw 0;return JSON.parse(t.slice(i,j+1))}
+function avisa(qual,txt){$(qual==='dia'?'msg':'msg3').textContent=txt}
+function copiaTexto(t,qual){(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>avisa(qual,'Copiado! Agora é só colar na conversa.')).catch(()=>{window.prompt('Copie o texto:',t)})}
+document.querySelectorAll('[data-share]').forEach(b=>b.onclick=()=>{
+  const qual=b.dataset.share, t=relatorio(qual);
+  if(qual==='dia'&&(!$('ini').value||!$('fim').value)){avisa('dia','Marque pelo menos o início e o término antes de enviar.');return}
+  if(b.dataset.via==='wa'){location.href='https://wa.me/?text='+encodeURIComponent(t);return}
+  if(b.dataset.via==='share'&&navigator.share){navigator.share({title:'Horas Motoristas Vix',text:t}).catch(()=>{});return}
+  copiaTexto(t,qual);
+});
+document.querySelectorAll('[data-xl]').forEach(b=>b.onclick=()=>planilha(b.dataset.xl,b.dataset.via));
+document.querySelectorAll('[data-pdf]').forEach(b=>b.onclick=()=>enviaPdf(b.dataset.pdf));
+setTimeout(()=>{carregaPdf().catch(()=>{});carregaExcel().catch(()=>{})},1200);
+function recupera(t){try{const s=lerCopia(t);if(!s.cfg||!Array.isArray(s.dias))throw 0;st=s;if(st.cfg.ticketMes==null){st.cfg.ticketMes=760.84;st.cfg.ticket=0}arrumaSalvos();save();cfgIds.forEach(id=>$(id).value=st.cfg[id]??0);$('ticketNormal').checked=!!st.cfg.ticketNormal;$('msg2').textContent='Dados recuperados.';render()}catch(e){$('msg2').textContent='Esse arquivo ou texto não é uma cópia válida.'}}
+$('recuperar').onclick=()=>recupera($('backup').value);
+$('arqCopia').onchange=()=>{const f=$('arqCopia').files[0];if(!f)return;f.text().then(recupera).catch(()=>{$('msg2').textContent='Não consegui ler o arquivo.'});$('arqCopia').value=''};
+$('guardaCopia').onclick=async()=>{
+  const f=new File([textoCopia()],`copia-horas-vix-${hoje()}.txt`,{type:'text/plain'});
+  if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:'Cópia de segurança - Horas Motoristas Vix'});$('msg2').textContent='Cópia enviada.';return}catch(e){if(e&&e.name==='AbortError')return}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);
+  $('msg2').textContent='Cópia guardada na pasta Downloads.';
+};
+
+if(arrumaSalvos())save();
+/* abre com o rascunho do dia, ou um exemplo preenchido */
+let rasc=null;try{rasc=JSON.parse(localStorage.getItem(KEY+'-rascunho'))}catch(e){}
+fillForm(rasc&&rasc.data===hoje()?rasc:{data:hoje(),tipo:'normal',ini:'07:00',alm1:'12:00',alm2:'13:00',fim:'18:30'});
+</script>
+</body>
+</html>
