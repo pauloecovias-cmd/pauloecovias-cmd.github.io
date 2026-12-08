@@ -211,6 +211,49 @@ label,.tot,.day{overflow-wrap:anywhere;min-width:0}
 const $=id=>document.getElementById(id);
 const KEY='horas-motoristas-vix-v1';
 const DEF={cfg:{salario:2364.89,divisor:220,jornada:8,ticketMes:760.84,ticket:0,pHe:50,pPer:30,pDsr:20,pNot:20,adiant:0,descVt:0,descOutros:0,extraRec:0,ticketNormal:false,exemplo:true},dias:[]};
+/* 08/12: as horas ficam guardadas no navegador SEPARADAS por endereço. Em 04/12 a calculadora
+   mudou de wuapp.com.br/horas para github.io/horas e quem marcou antes "perdeu" as horas
+   (e a hora extra do mês passado sumiu do salário). Agora, uma vez por celular, a página passa
+   nos endereços antigos, pega o que estiver guardado lá e junta aqui, sem apagar nada. */
+const NOVO='https://pauloecovias-cmd.github.io/horas/';
+const ANTIGOS=['https://wuapp.com.br/horas/','https://papo-484b3.web.app/horas/'];
+let trouxe=0;
+(function(){
+  const q=new URLSearchParams(location.search), h=location.hash;
+  let pacote=[];
+  if(h.startsWith('#trazer=')){try{pacote=JSON.parse(decodeURIComponent(h.slice(8)))||[]}catch(e){pacote=[]}}
+  const aqui=location.origin+location.pathname.replace(/index\.html$/,'');
+  const idx=ANTIGOS.indexOf(aqui);
+  if(idx>=0&&q.get('levar')==='1'){
+    // endereço antigo: põe as horas daqui no pacote e segue para o próximo
+    try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.dias)&&s.dias.length)pacote.push(s)}catch(e){}
+    const prox=ANTIGOS[idx+1]?ANTIGOS[idx+1]+'?levar=1':NOVO;
+    location.replace(prox+'#trazer='+encodeURIComponent(JSON.stringify(pacote)));
+    throw new Error('indo buscar as horas');
+  }
+  if(aqui!==NOVO)return;
+  if(h.startsWith('#trazer=')){
+    try{localStorage.setItem(KEY+'-trazidas','1')}catch(e){}
+    history.replaceState(null,'',location.pathname);
+    let s=null;try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+    if(!s||!s.cfg)s=JSON.parse(JSON.stringify(DEF));
+    const vazio=!s.dias.length||s.cfg.exemplo;
+    const tem=new Set(s.dias.map(d=>d.data));
+    pacote.forEach(p=>{
+      if(!p||!Array.isArray(p.dias))return;
+      p.dias.forEach(d=>{if(d&&d.data&&!tem.has(d.data)){s.dias.push(d);tem.add(d.data);trouxe++}});
+      if(vazio&&p.cfg)s.cfg={...s.cfg,...p.cfg};
+    });
+    if(trouxe){s.dias.sort((a,b)=>a.data<b.data?-1:1);try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}}
+    return;
+  }
+  let ja=null;try{ja=localStorage.getItem(KEY+'-trazidas')}catch(e){}
+  if(!ja&&navigator.onLine!==false){
+    try{localStorage.setItem(KEY+'-trazidas','indo')}catch(e){}
+    location.replace(ANTIGOS[0]+'?levar=1');
+    throw new Error('indo buscar as horas');
+  }
+})();
 let st=load();
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.cfg)return s}catch(e){}return JSON.parse(JSON.stringify(DEF))}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}
@@ -680,6 +723,7 @@ $('guardaCopia').onclick=async()=>{
 if(arrumaSalvos())save();
 /* abre com o rascunho do dia, ou um exemplo preenchido */
 let rasc=null;try{rasc=JSON.parse(localStorage.getItem(KEY+'-rascunho'))}catch(e){}
+if(trouxe){$('salario-topo').insertAdjacentHTML('afterend',`<p class="msg" style="display:block;padding:10px;border-radius:10px;background:#e7f7ec;color:#14532d;font-weight:600">✅ Suas horas antigas voltaram: ${trouxe} dia${trouxe>1?'s':''} trazido${trouxe>1?'s':''} do endereço antigo.</p>`)}
 fillForm(rasc&&rasc.data===hoje()?rasc:{data:hoje(),tipo:'normal',ini:'07:00',alm1:'12:00',alm2:'13:00',fim:'18:30'});
 </script>
 </body>
