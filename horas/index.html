@@ -76,6 +76,9 @@ button.main{font-size:17px;padding:14px;width:100%}
 .salario .tk b{font-family:var(--display);font-size:26px}
 .salario .soma{font-size:15px;opacity:.95;margin-top:2px}
 .salario a{color:inherit;font-size:13px;opacity:.9}
+.salario .he{display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;background:rgba(255,255,255,.16);border-radius:12px;padding:8px 12px;margin-top:6px;font-size:15px;font-weight:600}
+.salario .he small{font-size:12px;font-weight:500;opacity:.9;text-transform:none;letter-spacing:0}
+.salario .he b{font-family:var(--display);font-size:22px;white-space:nowrap}
 .fimmes{margin-top:14px;border:2px solid var(--accent);border-radius:14px;padding:14px;display:grid;gap:6px}
 .fimmes h3{font-family:var(--display);font-size:20px;margin:0 0 4px}
 .fimmes .neg span:last-child{color:var(--danger)}
@@ -210,7 +213,7 @@ label,.tot,.day{overflow-wrap:anywhere;min-width:0}
 <script>
 const $=id=>document.getElementById(id);
 const KEY='horas-motoristas-vix-v1';
-const DEF={cfg:{salario:2364.89,divisor:220,jornada:8,ticketMes:760.84,ticket:0,pHe:50,pPer:30,pDsr:20,pNot:20,adiant:0,descVt:0,descOutros:0,extraRec:0,ticketNormal:false,exemplo:true},dias:[]};
+const DEF={cfg:{salario:2386.00,divisor:220,jornada:8,ticketMes:760.84,ticket:0,pHe:50,pPer:30,pDsr:20,pNot:20,adiant:0,descVt:0,descOutros:0,extraRec:0,ticketNormal:false,exemplo:true},dias:[]};
 /* 08/12: as horas ficam guardadas no navegador SEPARADAS por endereço. Em 04/12 a calculadora
    mudou de wuapp.com.br/horas para github.io/horas e quem marcou antes "perdeu" as horas
    (e a hora extra do mês passado sumiu do salário). Agora, uma vez por celular, a página passa
@@ -255,6 +258,8 @@ let trouxe=0;
   }
 })();
 let st=load();
+/* 09/12 (Paulo): salário base dos motoristas é R$ 2.386,00 — quem ainda está com o exemplo antigo passa para o novo */
+if(st.cfg.exemplo&&st.cfg.salario===2364.89){st.cfg.salario=2386.00;save()}
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.cfg)return s}catch(e){}return JSON.parse(JSON.stringify(DEF))}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}
 const brl=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
@@ -400,6 +405,9 @@ function render(){
     `<div class="valor">${brl(fm.recebe)}</div><div>na conta</div>`+
     (mexeu?`<div class="soma">Salário líquido ${brl(fm.liq)}${fm.adiant?` − adiantamento ${brl(fm.adiant)}`:''}${fm.vt?` − vale-transporte ${brl(fm.vt)}`:''}${fm.outros?` − outros ${brl(fm.outros)}`:''}${fm.extra?` + ${brl(fm.extra)}`:''}</div>`:'')+
     `<div class="tk"><span>+ Ticket alimentação</span><b>${brl(fm.ticket)}</b></div>`+
+    /* 09/12 (Paulo: "o valor das horas extras não aparece pra ele"): HE em R$ bem à vista no topo */
+    `<div class="he"><span>⏰ Horas extras de ${soMes(fm.mesHe)} (${hm(fm.hHe)})<br><small>já somadas neste pagamento</small></span><b>${brl(fm.he+fm.not+fm.dsr)}</b></div>`+
+    `<div class="he"><span>⏳ Horas extras de ${soMes(mes)} até agora (${hm(fm.hHeAtual)})<br><small>você recebe em ${soMes(fm.prox)}</small></span><b>${brl(fm.heAtual)}</b></div>`+
     `<a href="#fimmes">ver a conta completa</a>`;
   $('fimmes').innerHTML=`<h3>Seu mês: quanto vai receber (${nomeMes(mes)})</h3>`+
     ln('Salário base',brl(fm.sal))+ln(`Periculosidade ${c.pPer}%`,brl(fm.per))+
